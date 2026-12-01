@@ -35,9 +35,11 @@ import (
 	"bytes"
 	"crypto/sha1" // #nosec G505 -- security delete-certificate selects certificates by SHA-1 hash
 	"encoding/asn1"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 
 	"github.com/getlantern/elevate"
 	"howett.net/plist"
@@ -52,6 +54,13 @@ const caFolderName = "Certs"
 // hardwareKeyName is the keychain application tag of the root's hardware key. The bundle
 // identifier is the natural namespace for it.
 const hardwareKeyName = "net.zenprivacy.zen.rootca"
+
+// systemKeychain is the keychain that holds the trusted root CA certificate.
+const systemKeychain = "/Library/Keychains/System.keychain"
+
+// errSecItemNotFoundExit is the exit status of security find-certificate when nothing matches
+// (errSecItemNotFound, truncated to a byte). Some macOS versions exit 0 with empty output instead.
+const errSecItemNotFoundExit = 44
 
 // https://github.com/golang/go/issues/24652#issuecomment-399826583
 var trustSettings []interface{}
@@ -90,7 +99,7 @@ func systemTrustAvailable() bool {
 // installCATrust installs the CA into the system trust store.
 func (cs *DiskCertStore) installCATrust() error {
 	cmd := elevate.WithPrompt("Authorize Zen to install the root CA certificate").Command(
-		"security", "add-trusted-cert", "-d", "-k", "/Library/Keychains/System.keychain", cs.certPath)
+		"security", "add-trusted-cert", "-d", "-k", systemKeychain, cs.certPath)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("add-trusted-cert: %w\n%s", err, out)
@@ -164,11 +173,48 @@ func (cs *DiskCertStore) uninstallCATrust() error {
 	// elevation helper does not pass that failure on, so the CA would silently stay trusted.
 	hash := fmt.Sprintf("%X", sha1.Sum(cs.cert.Raw)) // #nosec G401 -- identifies the certificate, as security expects
 	cmd := elevate.WithPrompt("Authorize Zen to remove the root CA certificate").Command(
-		"security", "delete-certificate", "-Z", hash, "-t", "/Library/Keychains/System.keychain")
+		"security", "delete-certificate", "-Z", hash, "-t", systemKeychain)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("delete root CA certificate: %w\n%s", err, out)
 	}
 
+	// The elevation helper exits 0 even when the user cancels the prompt or delete-certificate
+	// fails. Trusting that would let the caller delete the key and mark the CA uninstalled while
+	// macOS keeps trusting it, with nothing left in Zen to remove it.
+	trusted, err := certInSystemKeychain(hash)
+	if err != nil {
+		return fmt.Errorf("check root CA certificate removal: %w", err)
+	}
+	if trusted {
+		return fmt.Errorf("root CA certificate is still in %s, the authorization may have been canceled\n%s", systemKeychain, out)
+	}
+
 	return nil
+}
+
+// certInSystemKeychain reports whether the Zen CA certificate with the given SHA-1 hash is in the
+// system keychain. Reading the keychain does not need elevation.
+func certInSystemKeychain(sha1Hash string) (bool, error) {
+	out, err := exec.Command("security", "find-certificate", "-a", "-Z", "-c", certCommonName, systemKeychain).Output() // #nosec G204 -- args are not user-controlled
+	if err != nil {
+		var exitErr *exec.ExitError
+		if errors.As(err, &exitErr) && exitErr.ExitCode() == errSecItemNotFoundExit {
+			return false, nil
+		}
+		return false, fmt.Errorf("find-certificate: %w", err)
+	}
+	return containsSHA1Hash(out, sha1Hash), nil
+}
+
+// containsSHA1Hash reports whether the output of security find-certificate -Z lists the given
+// SHA-1 hash.
+func containsSHA1Hash(findCertOutput []byte, sha1Hash string) bool {
+	for line := range strings.Lines(string(findCertOutput)) {
+		h, ok := strings.CutPrefix(strings.TrimSpace(line), "SHA-1 hash: ")
+		if ok && strings.EqualFold(h, sha1Hash) {
+			return true
+		}
+	}
+	return false
 }
