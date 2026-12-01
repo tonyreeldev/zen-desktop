@@ -4,6 +4,10 @@
       "description": "代理未激活。点击下方按钮以激活。",
       "inactive": "激活代理以查看被拦截的请求"
     },
+    "staleCAs": {
+      "found_other": "",
+      "review": ""
+    },
     "tabs": {
       "filterLists": "过滤列表",
       "home": "主页",
@@ -215,6 +219,14 @@
       "advanced": "高级",
       "app": "应用",
       "dns": "DNS"
+    },
+    "staleCAs": {
+      "description": "",
+      "errorMessage": "",
+      "removeButton_other": "",
+      "sharedWarning": "",
+      "successMessage": "",
+      "title_other": ""
     },
     "theme": {
       "chooseTheme": "选择主题",

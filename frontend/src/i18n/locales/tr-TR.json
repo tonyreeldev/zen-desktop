@@ -4,6 +4,11 @@
       "description": "Proxy aktif değil. Etkinleştirmek için aşağıdaki butona tıklayın.",
       "inactive": "Engellenen istekleri görmek için proxy'yi etkinleştirin"
     },
+    "staleCAs": {
+      "found_one": "",
+      "found_other": "",
+      "review": ""
+    },
     "tabs": {
       "filterLists": "Filtre listeleri",
       "home": "Ana sayfa",
@@ -215,6 +220,16 @@
       "advanced": "Gelişmiş",
       "app": "Uygulama",
       "dns": "DNS"
+    },
+    "staleCAs": {
+      "description": "",
+      "errorMessage": "",
+      "removeButton_one": "",
+      "removeButton_other": "",
+      "sharedWarning": "",
+      "successMessage": "",
+      "title_one": "",
+      "title_other": ""
     },
     "theme": {
       "chooseTheme": "Tema seçin",

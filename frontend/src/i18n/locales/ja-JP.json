@@ -4,6 +4,10 @@
       "description": "プロキシは停止中です。下のボタンをクリックして有効にしてください。",
       "inactive": "プロキシを有効にすると、ブロックされたリクエストを確認できます"
     },
+    "staleCAs": {
+      "found_other": "",
+      "review": ""
+    },
     "tabs": {
       "filterLists": "フィルターリスト",
       "home": "ホーム",
@@ -215,6 +219,14 @@
       "advanced": "詳細設定",
       "app": "アプリ",
       "dns": "DNS"
+    },
+    "staleCAs": {
+      "description": "",
+      "errorMessage": "",
+      "removeButton_other": "",
+      "sharedWarning": "",
+      "successMessage": "",
+      "title_other": ""
     },
     "theme": {
       "chooseTheme": "テーマを選択",

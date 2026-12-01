@@ -4,6 +4,12 @@
       "description": "Il proxy non è attivo. Clicca il pulsante qui sotto per attivarlo.",
       "inactive": "Attiva il proxy per vedere le richieste bloccate"
     },
+    "staleCAs": {
+      "found_one": "",
+      "found_many": "",
+      "found_other": "",
+      "review": ""
+    },
     "tabs": {
       "filterLists": "Liste di filtri",
       "home": "Home",
@@ -215,6 +221,18 @@
       "advanced": "Avanzate",
       "app": "App",
       "dns": "DNS"
+    },
+    "staleCAs": {
+      "description": "",
+      "errorMessage": "",
+      "removeButton_one": "",
+      "removeButton_many": "",
+      "removeButton_other": "",
+      "sharedWarning": "",
+      "successMessage": "",
+      "title_one": "",
+      "title_many": "",
+      "title_other": ""
     },
     "theme": {
       "chooseTheme": "Scegli un tema",

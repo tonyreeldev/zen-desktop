@@ -4,6 +4,11 @@
       "description": "A proxy nem aktív. Kattints az alábbi gombra az aktiváláshoz.",
       "inactive": "Aktiváld a proxyt a blokkolt kérések megtekintéséhez"
     },
+    "staleCAs": {
+      "found_one": "",
+      "found_other": "",
+      "review": ""
+    },
     "tabs": {
       "filterLists": "Szűrőlisták",
       "home": "Kezdőlap",
@@ -215,6 +220,16 @@
       "advanced": "Speciális",
       "app": "Alkalmazás",
       "dns": "DNS"
+    },
+    "staleCAs": {
+      "description": "",
+      "errorMessage": "",
+      "removeButton_one": "",
+      "removeButton_other": "",
+      "sharedWarning": "",
+      "successMessage": "",
+      "title_one": "",
+      "title_other": ""
     },
     "theme": {
       "chooseTheme": "Téma kiválasztása",

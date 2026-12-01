@@ -4,6 +4,10 @@
       "description": "Proxy không hoạt động. Nhấp vào nút bên dưới để bật.",
       "inactive": "Bật proxy để xem các yêu cầu bị chặn"
     },
+    "staleCAs": {
+      "found_other": "",
+      "review": ""
+    },
     "tabs": {
       "filterLists": "Danh sách bộ lọc",
       "home": "Trang chủ",
@@ -215,6 +219,14 @@
       "advanced": "Nâng cao",
       "app": "Ứng dụng",
       "dns": "DNS"
+    },
+    "staleCAs": {
+      "description": "",
+      "errorMessage": "",
+      "removeButton_other": "",
+      "sharedWarning": "",
+      "successMessage": "",
+      "title_other": ""
     },
     "theme": {
       "chooseTheme": "Chọn giao diện",

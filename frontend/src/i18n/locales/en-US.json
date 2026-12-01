@@ -4,6 +4,11 @@
       "description": "The proxy is not active. Click the button below to activate it.",
       "inactive": "Activate the proxy to see blocked requests"
     },
+    "staleCAs": {
+      "found_one": "Your system still trusts an old Zen root CA from an earlier install.",
+      "found_other": "Your system still trusts {{count}} old Zen root CAs from earlier installs.",
+      "review": "Review"
+    },
     "tabs": {
       "filterLists": "Filter lists",
       "home": "Home",
@@ -215,6 +220,16 @@
       "advanced": "Advanced",
       "app": "App",
       "dns": "DNS"
+    },
+    "staleCAs": {
+      "description": "They were left behind by earlier installs of Zen, for example when Zen was deleted without uninstalling its CA first. Zen no longer uses them, but your system still trusts them for HTTPS.",
+      "errorMessage": "Failed to remove old CAs: {{error}}",
+      "removeButton_one": "Remove old CA",
+      "removeButton_other": "Remove old CAs",
+      "sharedWarning": "If another account on this computer also uses Zen, one of these may be its CA. Removing it would break HTTPS for that account until its Zen installs a new one.",
+      "successMessage": "Old CAs removed",
+      "title_one": "An old Zen root CA is still trusted",
+      "title_other": "{{count}} old Zen root CAs are still trusted"
     },
     "theme": {
       "chooseTheme": "Choose a theme",

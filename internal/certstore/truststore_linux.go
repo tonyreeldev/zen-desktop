@@ -33,6 +33,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 import (
 	"bytes"
+	"crypto/x509"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -148,4 +150,14 @@ func (cs *DiskCertStore) uninstallCATrust() error {
 	}
 
 	return nil
+}
+
+// listTrustedCAs is only implemented on macOS, where Zen CAs left behind by earlier installs can
+// pile up in the shared system keychain.
+func listTrustedCAs() ([]*x509.Certificate, error) {
+	return nil, nil
+}
+
+func removeTrustedCAs([]string) error {
+	return errors.ErrUnsupported
 }

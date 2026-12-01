@@ -10,6 +10,10 @@ export function GetDNSStatus() {
   return window['go']['app']['App']['GetDNSStatus']();
 }
 
+export function GetStaleCACount() {
+  return window['go']['app']['App']['GetStaleCACount']();
+}
+
 export function HardwareKeyUnavailableReason() {
   return window['go']['app']['App']['HardwareKeyUnavailableReason']();
 }
@@ -28,6 +32,10 @@ export function OnSecondInstanceLaunch(arg1) {
 
 export function OpenLogsDirectory() {
   return window['go']['app']['App']['OpenLogsDirectory']();
+}
+
+export function RemoveStaleCAs() {
+  return window['go']['app']['App']['RemoveStaleCAs']();
 }
 
 export function RestartApplication() {

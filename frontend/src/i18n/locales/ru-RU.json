@@ -4,6 +4,13 @@
       "description": "Прокси не активен. Нажмите кнопку ниже, чтобы активировать его.",
       "inactive": "Активируйте прокси, чтобы увидеть заблокированные запросы"
     },
+    "staleCAs": {
+      "found_one": "",
+      "found_few": "",
+      "found_many": "",
+      "found_other": "",
+      "review": ""
+    },
     "tabs": {
       "filterLists": "Списки фильтров",
       "home": "Главная",
@@ -215,6 +222,20 @@
       "advanced": "Расширенные настройки",
       "app": "Приложение",
       "dns": "DNS"
+    },
+    "staleCAs": {
+      "description": "",
+      "errorMessage": "",
+      "removeButton_one": "",
+      "removeButton_few": "",
+      "removeButton_many": "",
+      "removeButton_other": "",
+      "sharedWarning": "",
+      "successMessage": "",
+      "title_one": "",
+      "title_few": "",
+      "title_many": "",
+      "title_other": ""
     },
     "theme": {
       "chooseTheme": "Выберите тему",

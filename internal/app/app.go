@@ -492,6 +492,25 @@ func (a *App) UninstallCA() error {
 	return nil
 }
 
+// GetStaleCACount returns how many Zen root CAs from earlier installs the system still trusts.
+func (a *App) GetStaleCACount() (int, error) {
+	stale, err := a.certStore.StaleCAs()
+	if err != nil {
+		log.Printf("failed to list stale CAs: %v", err)
+		return 0, err
+	}
+	return len(stale), nil
+}
+
+// RemoveStaleCAs removes the Zen root CAs from earlier installs from the system trust store.
+func (a *App) RemoveStaleCAs() error {
+	if err := a.certStore.RemoveStaleCAs(); err != nil {
+		log.Printf("failed to remove stale CAs: %v", err)
+		return err
+	}
+	return nil
+}
+
 // SetCAKeyStorage switches where the CA's private key is stored. A key cannot move between disk
 // and hardware, so this uninstalls the current CA, and the next proxy start creates a new one.
 func (a *App) SetCAKeyStorage(storage config.KeyStorageType) (err error) {

@@ -4,6 +4,11 @@
       "description": "Прокси сервер белсенді емес. Оны іске қосу үшін төмендегі түймені басыңыз.",
       "inactive": "Бұғатталған сұраныстарды көру үшін проксиді іске қосыңыз"
     },
+    "staleCAs": {
+      "found_one": "",
+      "found_other": "",
+      "review": ""
+    },
     "tabs": {
       "filterLists": "Сүзгі тізімдері",
       "home": "Басты бет",
@@ -215,6 +220,16 @@
       "advanced": "Озық",
       "app": "Қосымша",
       "dns": "DNS"
+    },
+    "staleCAs": {
+      "description": "",
+      "errorMessage": "",
+      "removeButton_one": "",
+      "removeButton_other": "",
+      "sharedWarning": "",
+      "successMessage": "",
+      "title_one": "",
+      "title_other": ""
     },
     "theme": {
       "chooseTheme": "Тақырыпты таңдаңыз",

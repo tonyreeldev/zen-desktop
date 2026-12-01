@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import './App.css';
 
-import { RestartApplication } from 'wails/go/app/App';
+import { GetStaleCACount, RestartApplication } from 'wails/go/app/App';
 import { GetFirstLaunch } from 'wails/go/config/Config';
 import { EventsOn } from 'wails/runtime/runtime';
 
@@ -21,6 +21,7 @@ import { useProxyHotkey } from './ProxyHotkey';
 import { RequestLog } from './RequestLog';
 import { Rules } from './Rules';
 import { SettingsManager } from './SettingsManager';
+import { STALE_CAS_SECTION_ID } from './SettingsManager/StaleCAsNotice';
 
 function App() {
   const { t } = useTranslation();
@@ -71,6 +72,33 @@ function App() {
   }, []);
 
   useProxyHotkey(showIntro);
+
+  useEffect(() => {
+    GetStaleCACount()
+      .then((count) => {
+        if (count === 0) {
+          return;
+        }
+        AppToaster.show({
+          message: t('app.staleCAs.found', { count }),
+          intent: 'warning',
+          timeout: 0,
+          action: {
+            text: t('app.staleCAs.review'),
+            onClick: () => {
+              // flushSync renders the settings tab first, so the notice exists to scroll to and focus.
+              flushSync(() => setActiveTab('settings'));
+              const notice = document.getElementById(STALE_CAS_SECTION_ID);
+              notice?.scrollIntoView();
+              notice?.focus({ preventScroll: true });
+            },
+          },
+        });
+      })
+      .catch(() => {
+        // Logged by the backend. The notice in the settings stays hidden too.
+      });
+  }, [t]);
 
   return (
     <div id="app" className={effectiveTheme === ThemeType.DARK ? 'bp6-dark' : ''}>

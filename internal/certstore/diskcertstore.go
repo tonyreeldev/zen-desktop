@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sync"
 	"time"
 
@@ -78,6 +79,8 @@ type DiskCertStore struct {
 	uninstallNSSFn         func() error
 	systemTrustAvailableFn func() bool
 	caTrustedBySystemFn    func() bool
+	listTrustedCAsFn       func() ([]*x509.Certificate, error)
+	removeTrustedCAsFn     func(sha1Hashes []string) error
 }
 
 func NewDiskCertStore(caStatusManager CAStatusManager, dataDir string, orgName string) (*DiskCertStore, error) {
@@ -106,6 +109,8 @@ func NewDiskCertStore(caStatusManager CAStatusManager, dataDir string, orgName s
 	cs.uninstallNSSFn = cs.uninstallNSS
 	cs.systemTrustAvailableFn = systemTrustAvailable
 	cs.caTrustedBySystemFn = cs.caTrustedBySystem
+	cs.listTrustedCAsFn = listTrustedCAs
+	cs.removeTrustedCAsFn = removeTrustedCAs
 
 	return cs, nil
 }
@@ -253,6 +258,81 @@ func (cs *DiskCertStore) UninstallCA() error {
 	cs.caStatusManager.SetCAInstalled(false)
 
 	return nil
+}
+
+// StaleCAs returns the SHA-1 hashes of trusted Zen root CAs other than the installed one, such as
+// CAs left behind when Zen was removed without uninstalling its CA first. Nothing uses them any
+// more, yet the system keeps trusting them.
+//
+// The system trust store can be shared by every account on the device, so a stale CA may belong to
+// another user's Zen. Callers should let the user decide whether to remove them.
+//
+// Only macOS is supported. Elsewhere it reports no stale CAs.
+func (cs *DiskCertStore) StaleCAs() ([]string, error) {
+	cs.mu.Lock()
+	defer cs.mu.Unlock()
+
+	return cs.staleCAs()
+}
+
+// RemoveStaleCAs removes the CAs that StaleCAs reports from the system trust store.
+func (cs *DiskCertStore) RemoveStaleCAs() error {
+	cs.mu.Lock()
+	defer cs.mu.Unlock()
+
+	stale, err := cs.staleCAs()
+	if err != nil {
+		return err
+	}
+	if len(stale) == 0 {
+		return nil
+	}
+	if err := cs.removeTrustedCAsFn(stale); err != nil {
+		return fmt.Errorf("remove stale CAs: %w", err)
+	}
+	return nil
+}
+
+func (cs *DiskCertStore) staleCAs() ([]string, error) {
+	var current string
+	if cs.caStatusManager.GetCAInstalled() {
+		if cs.cert == nil {
+			if err := cs.loadCert(); err != nil {
+				return nil, fmt.Errorf("CA load: %w", err)
+			}
+		}
+		current = sha1Hash(cs.cert)
+	}
+
+	certs, err := cs.listTrustedCAsFn()
+	if err != nil {
+		return nil, fmt.Errorf("list trusted CAs: %w", err)
+	}
+
+	var stale []string
+	for _, cert := range certs {
+		if !cs.isZenCA(cert) {
+			continue
+		}
+		if hash := sha1Hash(cert); hash != current && !slices.Contains(stale, hash) {
+			stale = append(stale, hash)
+		}
+	}
+	return stale, nil
+}
+
+// isZenCA reports whether cert is a root CA created by Zen, as opposed to another certificate that
+// happens to share its common name.
+func (cs *DiskCertStore) isZenCA(cert *x509.Certificate) bool {
+	return cert.IsCA &&
+		cert.Subject.CommonName == certCommonName &&
+		slices.Contains(cert.Subject.Organization, cs.orgName)
+}
+
+// sha1Hash returns the certificate's SHA-1 fingerprint in upper-case hex, the form that the
+// platform trust tools take.
+func sha1Hash(cert *x509.Certificate) string {
+	return fmt.Sprintf("%X", sha1.Sum(cert.Raw)) // #nosec G401 -- identifies the certificate, not a security boundary
 }
 
 // DiscardKey deletes the key of a CA that is not installed, such as one left behind by a failed

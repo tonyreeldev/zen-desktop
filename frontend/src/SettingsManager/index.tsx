@@ -21,6 +21,7 @@ import { IgnoredHostsInput } from './IgnoredHostsInput';
 import { LocaleSelector } from './LocaleSelector';
 import { PACPortInput } from './PACPortInput';
 import { PortInput } from './PortInput';
+import { StaleCAsNotice } from './StaleCAsNotice';
 import { ThemeSelector } from './ThemeSelector';
 import { UninstallCADialog } from './UninstallCADialog';
 
@@ -90,6 +91,7 @@ export function SettingsManager() {
           <AppRoutingSettings />
           <CAKeyStorageSwitch proxyState={proxyState} />
           <UninstallCADialog proxyState={proxyState} />
+          <StaleCAsNotice />
         </div>
       </div>
 

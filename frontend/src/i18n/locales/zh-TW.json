@@ -4,6 +4,10 @@
       "description": "代理伺服器未啟用。請點擊下方按鈕以啟用。",
       "inactive": "啟用代理伺服器以檢視被攔截的請求"
     },
+    "staleCAs": {
+      "found_other": "",
+      "review": ""
+    },
     "tabs": {
       "filterLists": "過濾清單",
       "home": "首頁",
@@ -215,6 +219,14 @@
       "advanced": "進階",
       "app": "應用程式",
       "dns": "DNS"
+    },
+    "staleCAs": {
+      "description": "",
+      "errorMessage": "",
+      "removeButton_other": "",
+      "sharedWarning": "",
+      "successMessage": "",
+      "title_other": ""
     },
     "theme": {
       "chooseTheme": "選擇佈景主題",

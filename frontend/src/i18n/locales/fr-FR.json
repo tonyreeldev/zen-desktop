@@ -4,6 +4,12 @@
       "description": "Proxy inactif. Cliquez sur le bouton ci-dessous pour l'activer.",
       "inactive": "Activez le proxy pour voir les requêtes bloquées."
     },
+    "staleCAs": {
+      "found_one": "",
+      "found_many": "",
+      "found_other": "",
+      "review": ""
+    },
     "tabs": {
       "filterLists": "Listes de filtres",
       "home": "Accueil",
@@ -215,6 +221,18 @@
       "advanced": "Avancé",
       "app": "Application",
       "dns": "DNS"
+    },
+    "staleCAs": {
+      "description": "",
+      "errorMessage": "",
+      "removeButton_one": "",
+      "removeButton_many": "",
+      "removeButton_other": "",
+      "sharedWarning": "",
+      "successMessage": "",
+      "title_one": "",
+      "title_many": "",
+      "title_other": ""
     },
     "theme": {
       "chooseTheme": "Choisissez un thème",

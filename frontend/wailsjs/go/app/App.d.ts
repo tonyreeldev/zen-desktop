@@ -8,6 +8,8 @@ export function ExportCustomFilterLists():Promise<boolean>;
 
 export function GetDNSStatus():Promise<resolver.Status>;
 
+export function GetStaleCACount():Promise<number>;
+
 export function HardwareKeyUnavailableReason():Promise<string>;
 
 export function ImportCustomFilterLists():Promise<boolean>;
@@ -17,6 +19,8 @@ export function IsNoSelfUpdate():Promise<boolean>;
 export function OnSecondInstanceLaunch(arg1:options.SecondInstanceData):Promise<void>;
 
 export function OpenLogsDirectory():Promise<void>;
+
+export function RemoveStaleCAs():Promise<void>;
 
 export function RestartApplication():Promise<void>;
 

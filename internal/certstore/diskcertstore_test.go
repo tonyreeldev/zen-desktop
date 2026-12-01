@@ -1,12 +1,20 @@
 package certstore
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/rsa"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"errors"
+	"math/big"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/irbis-sh/zen-desktop/internal/config"
 )
@@ -275,6 +283,109 @@ func TestDiskKeyRoundTrip(t *testing.T) {
 	}
 }
 
+func TestStaleCAsSkipsInstalledAndForeignCertificates(t *testing.T) {
+	t.Parallel()
+
+	mgr := &fakeCAStatusManager{}
+	cs := newTestStore(t, mgr)
+	if err := cs.Init(); err != nil {
+		t.Fatalf("Init: %v", err)
+	}
+
+	stale := newTestCert(t, certCommonName, "Zen Test", true)
+	otherOrg := newTestCert(t, certCommonName, "Someone Else", true)
+	notCA := newTestCert(t, certCommonName, "Zen Test", false)
+	cs.listTrustedCAsFn = func() ([]*x509.Certificate, error) {
+		return []*x509.Certificate{cs.cert, stale, otherOrg, notCA, stale}, nil
+	}
+
+	got, err := cs.StaleCAs()
+	if err != nil {
+		t.Fatalf("StaleCAs: %v", err)
+	}
+	if want := []string{sha1Hash(stale)}; !slices.Equal(got, want) {
+		t.Errorf("StaleCAs() = %v, want %v", got, want)
+	}
+}
+
+func TestStaleCAsWithoutInstalledCAReportsEveryZenCA(t *testing.T) {
+	t.Parallel()
+
+	cs := newTestStore(t, &fakeCAStatusManager{})
+	first := newTestCert(t, certCommonName, "Zen Test", true)
+	second := newTestCert(t, certCommonName, "Zen Test", true)
+	cs.listTrustedCAsFn = func() ([]*x509.Certificate, error) {
+		return []*x509.Certificate{first, second}, nil
+	}
+
+	got, err := cs.StaleCAs()
+	if err != nil {
+		t.Fatalf("StaleCAs: %v", err)
+	}
+	if want := []string{sha1Hash(first), sha1Hash(second)}; !slices.Equal(got, want) {
+		t.Errorf("StaleCAs() = %v, want %v", got, want)
+	}
+}
+
+func TestRemoveStaleCAsRemovesOnlyStaleCAs(t *testing.T) {
+	t.Parallel()
+
+	mgr := &fakeCAStatusManager{}
+	cs := newTestStore(t, mgr)
+	if err := cs.Init(); err != nil {
+		t.Fatalf("Init: %v", err)
+	}
+	stale := newTestCert(t, certCommonName, "Zen Test", true)
+	cs.listTrustedCAsFn = func() ([]*x509.Certificate, error) {
+		return []*x509.Certificate{cs.cert, stale}, nil
+	}
+	var removed []string
+	cs.removeTrustedCAsFn = func(hashes []string) error {
+		removed = hashes
+		return nil
+	}
+
+	if err := cs.RemoveStaleCAs(); err != nil {
+		t.Fatalf("RemoveStaleCAs: %v", err)
+	}
+	if want := []string{sha1Hash(stale)}; !slices.Equal(removed, want) {
+		t.Errorf("removed %v, want %v", removed, want)
+	}
+	if !mgr.installed {
+		t.Error("the installed CA should stay installed")
+	}
+}
+
+func TestRemoveStaleCAsSkipsRemovalWhenNothingIsStale(t *testing.T) {
+	t.Parallel()
+
+	cs := newTestStore(t, &fakeCAStatusManager{})
+	cs.removeTrustedCAsFn = func([]string) error {
+		t.Error("removeTrustedCAs should not run without stale CAs")
+		return nil
+	}
+
+	if err := cs.RemoveStaleCAs(); err != nil {
+		t.Fatalf("RemoveStaleCAs: %v", err)
+	}
+}
+
+func TestRemoveStaleCAsReportsFailedRemoval(t *testing.T) {
+	t.Parallel()
+
+	cs := newTestStore(t, &fakeCAStatusManager{})
+	stale := newTestCert(t, certCommonName, "Zen Test", true)
+	cs.listTrustedCAsFn = func() ([]*x509.Certificate, error) {
+		return []*x509.Certificate{stale}, nil
+	}
+	errCanceled := errors.New("authorization canceled")
+	cs.removeTrustedCAsFn = func([]string) error { return errCanceled }
+
+	if err := cs.RemoveStaleCAs(); !errors.Is(err, errCanceled) {
+		t.Errorf("RemoveStaleCAs() = %v, want %v", err, errCanceled)
+	}
+}
+
 type fakeCAStatusManager struct {
 	installed bool
 	storage   config.KeyStorageType
@@ -305,5 +416,39 @@ func newTestStore(t *testing.T, mgr *fakeCAStatusManager) *DiskCertStore {
 	cs.uninstallNSSFn = func() error { return nil }
 	cs.systemTrustAvailableFn = func() bool { return true }
 	cs.caTrustedBySystemFn = func() bool { return false }
+	cs.listTrustedCAsFn = func() ([]*x509.Certificate, error) { return nil, nil }
+	cs.removeTrustedCAsFn = func([]string) error { return nil }
 	return cs
+}
+
+// newTestCert returns a self-signed certificate with the given subject.
+func newTestCert(t *testing.T, commonName, org string, isCA bool) *x509.Certificate {
+	t.Helper()
+
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatalf("generate key: %v", err)
+	}
+	serial, err := rand.Int(rand.Reader, big.NewInt(1<<62))
+	if err != nil {
+		t.Fatalf("generate serial: %v", err)
+	}
+	tpl := &x509.Certificate{
+		SerialNumber:          serial,
+		Subject:               pkix.Name{CommonName: commonName, Organization: []string{org}},
+		NotBefore:             time.Now().Add(-time.Hour),
+		NotAfter:              time.Now().Add(time.Hour),
+		KeyUsage:              x509.KeyUsageCertSign,
+		BasicConstraintsValid: true,
+		IsCA:                  isCA,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tpl, tpl, key.Public(), key)
+	if err != nil {
+		t.Fatalf("create certificate: %v", err)
+	}
+	cert, err := x509.ParseCertificate(der)
+	if err != nil {
+		t.Fatalf("parse certificate: %v", err)
+	}
+	return cert
 }

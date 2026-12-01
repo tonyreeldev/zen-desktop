@@ -4,6 +4,11 @@
       "description": "Der Proxy ist nicht aktiv. Klicken Sie auf die Schaltfläche unten, um ihn zu aktivieren.",
       "inactive": "Aktivieren Sie den Proxy, um blockierte Anfragen zu sehen"
     },
+    "staleCAs": {
+      "found_one": "",
+      "found_other": "",
+      "review": ""
+    },
     "tabs": {
       "filterLists": "Filterlisten",
       "home": "Start",
@@ -215,6 +220,16 @@
       "advanced": "Erweitert",
       "app": "Anwendung",
       "dns": "DNS"
+    },
+    "staleCAs": {
+      "description": "",
+      "errorMessage": "",
+      "removeButton_one": "",
+      "removeButton_other": "",
+      "sharedWarning": "",
+      "successMessage": "",
+      "title_one": "",
+      "title_other": ""
     },
     "theme": {
       "chooseTheme": "Design auswählen",

@@ -33,13 +33,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 import (
 	"bytes"
-	"crypto/sha1" // #nosec G505 -- security delete-certificate selects certificates by SHA-1 hash
+	"crypto/x509"
 	"encoding/asn1"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
-	"strings"
+	"slices"
 
 	"github.com/getlantern/elevate"
 	"howett.net/plist"
@@ -169,9 +170,8 @@ func (cs *DiskCertStore) installCATrust() error {
 // uninstallCATrust removes the root CA certificate from the system trust store.
 func (cs *DiskCertStore) uninstallCATrust() error {
 	// Select the certificate by hash, not by name: every Zen CA has the same common name, and
-	// delete-certificate -c refuses to delete anything once two of them are installed. The
-	// elevation helper does not pass that failure on, so the CA would silently stay trusted.
-	hash := fmt.Sprintf("%X", sha1.Sum(cs.cert.Raw)) // #nosec G401 -- identifies the certificate, as security expects
+	// delete-certificate -c refuses to delete anything once two of them are installed.
+	hash := sha1Hash(cs.cert)
 	cmd := elevate.WithPrompt("Authorize Zen to remove the root CA certificate").Command(
 		"security", "delete-certificate", "-Z", hash, "-t", systemKeychain)
 	out, err := cmd.CombinedOutput()
@@ -182,39 +182,83 @@ func (cs *DiskCertStore) uninstallCATrust() error {
 	// The elevation helper exits 0 even when the user cancels the prompt or delete-certificate
 	// fails. Trusting that would let the caller delete the key and mark the CA uninstalled while
 	// macOS keeps trusting it, with nothing left in Zen to remove it.
-	trusted, err := certInSystemKeychain(hash)
-	if err != nil {
-		return fmt.Errorf("check root CA certificate removal: %w", err)
-	}
-	if trusted {
-		return fmt.Errorf("root CA certificate is still in %s, the authorization may have been canceled\n%s", systemKeychain, out)
+	if err := checkRemoved([]string{hash}); err != nil {
+		return fmt.Errorf("delete root CA certificate: %w\n%s", err, out)
 	}
 
 	return nil
 }
 
-// certInSystemKeychain reports whether the Zen CA certificate with the given SHA-1 hash is in the
-// system keychain. Reading the keychain does not need elevation.
-func certInSystemKeychain(sha1Hash string) (bool, error) {
-	out, err := exec.Command("security", "find-certificate", "-a", "-Z", "-c", certCommonName, systemKeychain).Output() // #nosec G204 -- args are not user-controlled
+// listTrustedCAs returns the certificates named like the Zen CA in the system keychain. Reading
+// the keychain does not need elevation.
+func listTrustedCAs() ([]*x509.Certificate, error) {
+	out, err := exec.Command("security", "find-certificate", "-a", "-p", "-c", certCommonName, systemKeychain).Output() // #nosec G204 -- args are not user-controlled
 	if err != nil {
 		var exitErr *exec.ExitError
 		if errors.As(err, &exitErr) && exitErr.ExitCode() == errSecItemNotFoundExit {
-			return false, nil
+			return nil, nil
 		}
-		return false, fmt.Errorf("find-certificate: %w", err)
+		return nil, fmt.Errorf("find-certificate: %w", err)
 	}
-	return containsSHA1Hash(out, sha1Hash), nil
+	return parsePEMCertificates(out)
 }
 
-// containsSHA1Hash reports whether the output of security find-certificate -Z lists the given
-// SHA-1 hash.
-func containsSHA1Hash(findCertOutput []byte, sha1Hash string) bool {
-	for line := range strings.Lines(string(findCertOutput)) {
-		h, ok := strings.CutPrefix(strings.TrimSpace(line), "SHA-1 hash: ")
-		if ok && strings.EqualFold(h, sha1Hash) {
-			return true
+// removeTrustedCAs removes the certificates with the given SHA-1 hashes from the system keychain,
+// along with their trust settings, behind a single authorization prompt.
+func removeTrustedCAs(sha1Hashes []string) error {
+	// The hashes come from sha1Hash and are passed as arguments, never spliced into the script.
+	args := append([]string{
+		"-c", `k=$1; shift; for h do /usr/bin/security delete-certificate -Z "$h" -t "$k"; done`,
+		"sh", systemKeychain,
+	}, sha1Hashes...)
+	cmd := elevate.WithPrompt("Authorize Zen to remove old Zen root CA certificates").Command("/bin/sh", args...)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("delete-certificate: %w\n%s", err, out)
+	}
+
+	// As in uninstallCATrust, the exit status of the elevation helper says nothing.
+	if err := checkRemoved(sha1Hashes); err != nil {
+		return fmt.Errorf("%w\n%s", err, out)
+	}
+	return nil
+}
+
+// checkRemoved returns an error if any of the certificates is still in the system keychain.
+func checkRemoved(sha1Hashes []string) error {
+	certs, err := listTrustedCAs()
+	if err != nil {
+		return fmt.Errorf("check removal: %w", err)
+	}
+	var left int
+	for _, cert := range certs {
+		if slices.Contains(sha1Hashes, sha1Hash(cert)) {
+			left++
 		}
 	}
-	return false
+	if left > 0 {
+		return fmt.Errorf("%d certificate(s) still in %s, the authorization may have been canceled", left, systemKeychain)
+	}
+	return nil
+}
+
+// parsePEMCertificates parses every CERTIFICATE block in data, as printed by security
+// find-certificate -p.
+func parsePEMCertificates(data []byte) ([]*x509.Certificate, error) {
+	var certs []*x509.Certificate
+	for {
+		var block *pem.Block
+		block, data = pem.Decode(data)
+		if block == nil {
+			return certs, nil
+		}
+		if block.Type != "CERTIFICATE" {
+			continue
+		}
+		cert, err := x509.ParseCertificate(block.Bytes)
+		if err != nil {
+			return nil, fmt.Errorf("parse certificate: %w", err)
+		}
+		certs = append(certs, cert)
+	}
 }
