@@ -77,12 +77,18 @@ const localeLabelsCollator = new Intl.Collator('und', {
 LOCALE_LABELS.sort((a, b) => localeLabelsCollator.compare(a.label, b.label));
 
 export function detectSystemLocale(): SupportedLocale {
+  const supported = SUPPORTED_LOCALES as readonly string[];
   const browserLang = navigator.language;
-  const detected = (SUPPORTED_LOCALES as readonly string[]).includes(browserLang)
-    ? (browserLang as SupportedLocale)
-    : FALLBACK_LOCALE;
-
-  return detected;
+  if (supported.includes(browserLang)) {
+    return browserLang as SupportedLocale;
+  }
+  // A regional variant without its own translation, such as es-MX or de-AT, still gets its
+  // language rather than English.
+  const baseLang = browserLang.split('-')[0];
+  if (supported.includes(baseLang)) {
+    return baseLang as SupportedLocale;
+  }
+  return FALLBACK_LOCALE;
 }
 
 export function getCurrentLocale(): SupportedLocale {
