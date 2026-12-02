@@ -21,6 +21,7 @@ const fallbackLocale = "en-US"
 // the frontend's resources table in frontend/src/i18n/index.ts.
 var bareLocales = map[string]string{
 	"en": "en-US",
+	"es": "es-ES",
 	"de": "de-DE",
 	"fr": "fr-FR",
 	"hu": "hu-HU",

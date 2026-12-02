@@ -1,0 +1,240 @@
+{
+  "app": {
+    "proxy": {
+      "description": "El proxy no está activo. Pulsa el botón de abajo para activarlo.",
+      "inactive": "Activa el proxy para ver las solicitudes bloqueadas"
+    },
+    "tabs": {
+      "filterLists": "Listas de filtros",
+      "home": "Inicio",
+      "rules": "Reglas",
+      "settings": "Ajustes"
+    },
+    "update": {
+      "restart": "Reiniciar",
+      "restartFailed": "No se pudo reiniciar la app: {{error}}",
+      "restarting": "Reiniciando...",
+      "updateAvailable": "Hay una nueva versión de Zen disponible."
+    }
+  },
+  "appRoutingSettings": {
+    "addApp": "Añadir app",
+    "allowlistMode": "Usar el proxy solo en las apps seleccionadas",
+    "blocklistMode": "Usar el proxy en todas las apps excepto las seleccionadas",
+    "description": "Elige qué apps deben usar el proxy de Zen.",
+    "emptyAllowlistWarning": "No hay apps seleccionadas. Todo el tráfico evitará Zen.",
+    "label": "Enrutamiento por app",
+    "removeApp": "Quitar app",
+    "saveError": "No se pudieron guardar los ajustes de enrutamiento: {{error}}",
+    "selectError": "No se pudo seleccionar la app: {{error}}"
+  },
+  "autoStartSwitch": {
+    "description": "Iniciar Zen automáticamente al iniciar sesión",
+    "disableError": "No se pudo desactivar el inicio automático: {{error}}",
+    "enableError": "No se pudo activar el inicio automático: {{error}}",
+    "label": "Inicio automático"
+  },
+  "common": {
+    "stopProxyToAddFilter": "Detén el proxy para añadir una nueva lista de filtros",
+    "stopProxyToDeleteFilter": "Detén el proxy para eliminar esta lista de filtros",
+    "stopProxyToEditRules": "Detén el proxy para modificar las reglas personalizadas",
+    "stopProxyToModify": "Detén el proxy para modificar este ajuste",
+    "stopProxyToToggleFilter": "Detén el proxy para activar o desactivar esta lista de filtros"
+  },
+  "createFilterList": {
+    "addError": "No se pudo añadir la lista de filtros: {{error}}",
+    "addList": "Añadir lista de filtros",
+    "trustedListsWarning": "Las listas de confianza pueden usar funciones de bloqueo avanzadas, como los scriptlets <code>trusted-</code> y las reglas de JavaScript, pero <strong>pueden comprometer tu privacidad y seguridad</strong> si un tercero malintencionado toma el control de ellas. Activa esta opción solo para listas de fuentes en las que confíes."
+  },
+  "dnsSettings": {
+    "custom": "Personalizado",
+    "customURLInvalid": "Introduce una URL que empiece por https://",
+    "customURLLabel": "URL del servidor",
+    "description": "Elige un servidor para cifrar las consultas DNS con DNS sobre HTTPS.",
+    "label": "DNS cifrado",
+    "off": "Desactivado",
+    "saveError": "No se pudieron guardar los ajustes de DNS: {{error}}",
+    "statusFailing": "El DNS cifrado no funciona. Por ahora, Zen usa el DNS del sistema.",
+    "statusNoIPv4": "Este equipo no tiene conexión IPv4, así que Zen usa el DNS del sistema.",
+    "statusVPN": "Una VPN u otra app de DNS se encarga del DNS, así que Zen usa el DNS del sistema.",
+    "systemDomainsDescription": "Solo es necesario si un sitio de una red del trabajo, de estudios o local no carga. Los dominios que define tu red o tu VPN ya usan el DNS del sistema.",
+    "systemDomainsHelper": "Introduce un dominio por línea.",
+    "systemDomainsLabel": "Dominios que usan el DNS del sistema"
+  },
+  "dnsStatusBar": {
+    "close": "Cerrar",
+    "failing": "El DNS cifrado no funciona. Se usa el DNS del sistema.",
+    "open": "Abrir ajustes de DNS"
+  },
+  "donate": "Donar",
+  "errorBoundary": {
+    "errorMessage": "Error inesperado: {{error}}"
+  },
+  "exportDebugDataButton": {
+    "error": "No se pudieron exportar los datos de depuración: {{error}}",
+    "label": "Exportar datos de depuración",
+    "success": "Datos de depuración copiados al portapapeles",
+    "tooltip": "Copiar la información de depuración al portapapeles"
+  },
+  "exportFilterList": {
+    "errorMessage": "No se pudieron exportar las listas de filtros: {{error}}",
+    "export": "Exportar",
+    "successMessage": "Listas de filtros personalizadas exportadas correctamente"
+  },
+  "exportLogsButton": {
+    "label": "Exportar registros",
+    "openError": "No se pudo abrir la carpeta de registros: {{error}}",
+    "tooltip": "Abrir la carpeta de registros"
+  },
+  "filterLists": {
+    "copied": "Copiado",
+    "copy": "Copiar enlace",
+    "delete": "Eliminar",
+    "goTo": "Abrir en el navegador",
+    "more": "Más",
+    "removeError": "No se pudo eliminar la lista de filtros: {{error}}",
+    "toggleError": "No se pudo activar o desactivar la lista de filtros: {{error}}",
+    "trusted": "De confianza",
+    "whatIsThis": "¿Qué es esto?"
+  },
+  "filterTypes": {
+    "ads": "Anuncios",
+    "custom": "Personalizadas",
+    "digitalWellbeing": "Bienestar digital",
+    "general": "Generales",
+    "malware": "Malware",
+    "privacy": "Privacidad",
+    "regional": "Regionales"
+  },
+  "ignoredHostsInput": {
+    "description": "Hosts que no pasan por el proxy. Úsalo para servicios con fijación de certificados (certificate pinning) o que fallan a través del proxy.",
+    "helper": "Introduce un host por línea.",
+    "label": "Hosts ignorados"
+  },
+  "importFilterList": {
+    "errorMessage": "No se pudieron importar las listas de filtros: {{error}}",
+    "import": "Importar",
+    "successMessage": "Listas de filtros personalizadas importadas correctamente"
+  },
+  "intro": {
+    "buttons": {
+      "next": "Siguiente",
+      "skip": "Saltar la introducción"
+    },
+    "connect": {
+      "caNote": "La primera vez que lo inicies, Zen puede pedirte que instales un certificado de CA raíz local. Esto permite filtrar HTTPS para que Zen bloquee anuncios y rastreadores en todos los sitios. Todo ocurre en tu equipo: <strong>ningún dato sale de tu dispositivo</strong>.<br />Consulta nuestro GitHub para ver todos los detalles técnicos.",
+      "description": "Todo listo. Pulsa \"Iniciar\" para activar la protección de red completa de Zen.",
+      "donateText": "Y considera hacer una donación en:",
+      "socialText": "Si quieres, visita nuestras redes sociales:",
+      "title": "¡Todo listo!"
+    },
+    "filterLists": {
+      "description": "Para bloquear anuncios y proteger tu privacidad, Zen usa <strong>listas de filtros</strong>. También puedes configurarlas más tarde en la app.",
+      "recommendation": "Según tu idioma y región, te recomendamos activar estas listas de filtros:",
+      "title": "Listas de filtros"
+    },
+    "settings": {
+      "description": "Revisa los ajustes de abajo:",
+      "settingsNote": "También puedes cambiarlos en cualquier momento en la app.",
+      "title": "Ajustes"
+    },
+    "welcome": {
+      "description": "Elige tu idioma:",
+      "title": "¡Te damos la bienvenida a Zen!"
+    }
+  },
+  "pacPortInput": {
+    "description": "El puerto en el que escuchará el servidor PAC (configuración automática del proxy). Usa 0 para uno aleatorio.",
+    "helper": "Usar un puerto inferior a 1024 puede requerir permisos de administrador.",
+    "label": "Puerto del servidor PAC",
+    "setError": "No se pudo configurar el puerto del servidor PAC: {{error}}"
+  },
+  "portInput": {
+    "description": "El puerto en el que escuchará el servidor proxy. Usa 0 para uno aleatorio.",
+    "helper": "Usar un puerto inferior a 1024 puede requerir permisos de administrador.",
+    "label": "Puerto del proxy"
+  },
+  "requestLog": {
+    "emptyState": "Empieza a navegar para ver las solicitudes bloqueadas.",
+    "filterName": "Nombre del filtro",
+    "method": "Método",
+    "process": "Proceso",
+    "processName": "Nombre",
+    "processPath": "Ruta",
+    "redirectedTo": "Redirigida a",
+    "referer": "Referer",
+    "request": "Solicitud",
+    "rule": "Regla",
+    "rules": "Reglas",
+    "url": "URL"
+  },
+  "rules": {
+    "help": "Ayuda",
+    "placeholder": "Añade aquí tus reglas personalizadas..."
+  },
+  "settings": {
+    "about": {
+      "changelog": "registro de cambios",
+      "docs": "Documentación",
+      "tagline": "Tu bloqueador de anuncios y guardián de la privacidad integral",
+      "version": "Versión"
+    },
+    "ca": {
+      "confirmTitle": "¿Seguro que quieres desinstalar la CA?",
+      "errorMessage": "No se pudo desinstalar la CA: {{error}}",
+      "reasons": {
+        "malfunctioning": "Sospechas que la instalación de tu CA no funciona bien. Puede notarse como un error del navegador al visitar sitios HTTPS, o como otras aplicaciones que no consiguen conectarse a internet.",
+        "uninstall": "Quieres desinstalar Zen por completo."
+      },
+      "reinstallInfo": "Si vuelves a iniciar Zen, se instalará una CA nueva.",
+      "stopProxyTooltip": "Detén el proxy para desinstalar la CA",
+      "successMessage": "CA desinstalada correctamente",
+      "uninstallButton": "Desinstalar CA",
+      "uninstallConfirm": "Desinstalar",
+      "usefulIf": "Esto puede ser útil si"
+    },
+    "caKeyStorage": {
+      "cancel": "Cancelar",
+      "confirm": "Regenerar",
+      "confirmBody": "Cambiar dónde se guarda la clave implica crear una nueva autoridad de certificación. Zen desinstalará ahora la CA actual e instalará una nueva la próxima vez que lo inicies, así que verás una vez más la solicitud de autorización del sistema.",
+      "confirmTitle": "¿Regenerar la CA?",
+      "descriptionMacOS": "Guarda la clave privada de la CA en el Secure Enclave de este Mac. No se puede copiar fuera del dispositivo, ni siquiera por malware.",
+      "descriptionWindows": "Guarda la clave privada de la CA en el TPM de este PC. No se puede copiar fuera del dispositivo, ni siquiera por malware.",
+      "errorMessage": "No se pudo cambiar dónde se guarda la clave de la CA: {{error}}",
+      "experimental": "Experimental",
+      "label": "Clave de la CA protegida por hardware",
+      "learnMore": "Más información",
+      "stopProxyTooltip": "Detén el proxy para cambiar dónde se guarda la clave de la CA",
+      "unavailableTooltip": "No disponible en este dispositivo: {{reason}}"
+    },
+    "language": {
+      "helper": "Elige tu idioma preferido",
+      "label": "Idioma"
+    },
+    "sections": {
+      "advanced": "Avanzado",
+      "app": "App",
+      "dns": "DNS"
+    },
+    "theme": {
+      "chooseTheme": "Elige un tema",
+      "dark": "Oscuro",
+      "light": "Claro",
+      "system": "Seguir el tema del sistema"
+    },
+    "updates": {
+      "automaticUpdates": "Descargar actualizaciones automáticamente",
+      "description": "Si está activado, Zen buscará actualizaciones automáticamente",
+      "disableError": "No se pudieron desactivar las actualizaciones automáticas: {{error}}",
+      "enableError": "No se pudieron activar las actualizaciones automáticas: {{error}}"
+    }
+  },
+  "startStopButton": {
+    "caSystemTrustUnavailableGuide": "No se encontró un almacén de certificados de confianza del sistema en este dispositivo (algo habitual en NixOS), así que la CA de Zen se añadió solo a las bases de datos de certificados de tus navegadores. Otras aplicaciones pueden mostrar errores de certificado.<br />Consulta <guide-link>esta guía</guide-link> para más detalles.",
+    "start": "Iniciar",
+    "startError": "No se pudo iniciar el proxy: {{error}}",
+    "stop": "Detener",
+    "stopError": "No se pudo detener el proxy: {{error}}",
+    "unsupportedDEGuide": "Por ahora, la configuración automática del proxy del sistema solo funciona en GNOME y KDE.<br />Sigue <guide-link>esta guía</guide-link> para configurar el proxy en cada aplicación."
+  }
+}

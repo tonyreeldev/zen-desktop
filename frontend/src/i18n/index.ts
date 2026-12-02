@@ -5,6 +5,7 @@ import { GetLocale, SetLocale } from 'wails/go/config/Config';
 
 import deDE from './locales/de-DE.json';
 import enUS from './locales/en-US.json';
+import esES from './locales/es-ES.json';
 import frFR from './locales/fr-FR.json';
 import huHU from './locales/hu-HU.json';
 import itIT from './locales/it-IT.json';
@@ -40,6 +41,8 @@ export const SUPPORTED_LOCALES = [
   'vi-VN',
   'hu',
   'hu-HU',
+  'es',
+  'es-ES',
 ] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 export const FALLBACK_LOCALE: SupportedLocale = 'en-US';
@@ -62,6 +65,7 @@ export const LOCALE_LABELS: LocaleItem[] = [
   { value: 'fr-FR', label: 'Français' },
   { value: 'vi-VN', label: 'Tiếng Việt' },
   { value: 'hu-HU', label: 'Magyar' },
+  { value: 'es-ES', label: 'Español' },
 ];
 
 // Sort language options into a consistent, user-friendly alphabetical order.
@@ -124,6 +128,8 @@ export async function initI18n() {
       'vi-VN': { translation: viVN },
       hu: { translation: huHU },
       'hu-HU': { translation: huHU },
+      es: { translation: esES },
+      'es-ES': { translation: esES },
     },
     lng: locale,
     fallbackLng: FALLBACK_LOCALE,
