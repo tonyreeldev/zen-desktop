@@ -5,6 +5,7 @@ import { GetLocale, SetLocale } from 'wails/go/config/Config';
 
 import deDE from './locales/de-DE.json';
 import enUS from './locales/en-US.json';
+import esES from './locales/es-ES.json';
 import frFR from './locales/fr-FR.json';
 import huHU from './locales/hu-HU.json';
 import itIT from './locales/it-IT.json';
@@ -40,6 +41,8 @@ export const SUPPORTED_LOCALES = [
   'vi-VN',
   'hu',
   'hu-HU',
+  'es',
+  'es-ES',
 ] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 export const FALLBACK_LOCALE: SupportedLocale = 'en-US';
@@ -62,6 +65,7 @@ export const LOCALE_LABELS: LocaleItem[] = [
   { value: 'fr-FR', label: 'Français' },
   { value: 'vi-VN', label: 'Tiếng Việt' },
   { value: 'hu-HU', label: 'Magyar' },
+  { value: 'es-ES', label: 'Español' },
 ];
 
 // Sort language options into a consistent, user-friendly alphabetical order.
@@ -73,12 +77,18 @@ const localeLabelsCollator = new Intl.Collator('und', {
 LOCALE_LABELS.sort((a, b) => localeLabelsCollator.compare(a.label, b.label));
 
 export function detectSystemLocale(): SupportedLocale {
+  const supported = SUPPORTED_LOCALES as readonly string[];
   const browserLang = navigator.language;
-  const detected = (SUPPORTED_LOCALES as readonly string[]).includes(browserLang)
-    ? (browserLang as SupportedLocale)
-    : FALLBACK_LOCALE;
-
-  return detected;
+  if (supported.includes(browserLang)) {
+    return browserLang as SupportedLocale;
+  }
+  // A regional variant without its own translation, such as es-MX or de-AT, still gets its
+  // language rather than English.
+  const baseLang = browserLang.split('-')[0];
+  if (supported.includes(baseLang)) {
+    return baseLang as SupportedLocale;
+  }
+  return FALLBACK_LOCALE;
 }
 
 export function getCurrentLocale(): SupportedLocale {
@@ -124,6 +134,8 @@ export async function initI18n() {
       'vi-VN': { translation: viVN },
       hu: { translation: huHU },
       'hu-HU': { translation: huHU },
+      es: { translation: esES },
+      'es-ES': { translation: esES },
     },
     lng: locale,
     fallbackLng: FALLBACK_LOCALE,
