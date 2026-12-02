@@ -4,6 +4,12 @@
       "description": "El proxy no está activo. Pulsa el botón de abajo para activarlo.",
       "inactive": "Activa el proxy para ver las solicitudes bloqueadas"
     },
+    "staleCAs": {
+      "found_one": "Tu sistema todavía confía en una CA raíz antigua de una instalación anterior de Zen.",
+      "found_many": "Tu sistema todavía confía en {{count}} CA raíz antiguas de instalaciones anteriores de Zen.",
+      "found_other": "Tu sistema todavía confía en {{count}} CA raíz antiguas de instalaciones anteriores de Zen.",
+      "review": "Revisar"
+    },
     "tabs": {
       "filterLists": "Listas de filtros",
       "home": "Inicio",
@@ -215,6 +221,18 @@
       "advanced": "Avanzado",
       "app": "App",
       "dns": "DNS"
+    },
+    "staleCAs": {
+      "description": "Quedaron de instalaciones anteriores de Zen, por ejemplo cuando se eliminó Zen sin desinstalar antes su CA. Zen ya no las usa, pero tu sistema sigue confiando en ellas para HTTPS.",
+      "errorMessage": "No se pudieron quitar las CA antiguas: {{error}}",
+      "removeButton_one": "Quitar la CA antigua",
+      "removeButton_many": "Quitar las CA antiguas",
+      "removeButton_other": "Quitar las CA antiguas",
+      "sharedWarning": "Si otra cuenta de este equipo también usa Zen, una de ellas puede ser su CA. Quitarla dejaría sin HTTPS a esa cuenta hasta que su Zen instale una nueva.",
+      "successMessage": "CA antiguas quitadas",
+      "title_one": "Tu sistema todavía confía en una CA raíz antigua de Zen",
+      "title_many": "Tu sistema todavía confía en {{count}} CA raíz antiguas de Zen",
+      "title_other": "Tu sistema todavía confía en {{count}} CA raíz antiguas de Zen"
     },
     "theme": {
       "chooseTheme": "Elige un tema",
