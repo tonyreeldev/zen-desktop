@@ -2,37 +2,22 @@ package sysproxy
 
 /*
 #cgo LDFLAGS: -framework SystemConfiguration -framework CoreFoundation -framework Security
-#include <stdlib.h>
 #include "pacurl_darwin.h"
 */
 import "C"
 
-import (
-	"errors"
-	"unsafe"
-)
+import "errors"
 
-// clearPACURL removes pacURL from the automatic proxy settings of the named network services.
-// Services whose URL differs, such as one the user configured themselves, are left alone.
-func clearPACURL(services []string, pacURL string) error {
-	if len(services) == 0 || pacURL == "" {
-		return nil
-	}
-
-	names := C.malloc(C.size_t(len(services)) * C.size_t(unsafe.Sizeof(uintptr(0))))
-	defer C.free(names)
-	nameSlice := unsafe.Slice((**C.char)(names), len(services))
-	for i, svc := range services {
-		nameSlice[i] = C.CString(svc)
-		defer C.free(unsafe.Pointer(nameSlice[i]))
-	}
-
-	cURL := C.CString(pacURL)
-	defer C.free(unsafe.Pointer(cURL))
-
+// ClearLeftoverPACURLs removes the PAC URLs that Zen leaves in the network settings, where they
+// outlive Zen and break browsing if automatic proxy configuration is turned back on. It asks for
+// an administrator password, but only when there is a URL to remove, so call it when the user
+// is already removing Zen's traces and never while the proxy is running. It returns how many
+// network services were cleared.
+func ClearLeftoverPACURLs() (int, error) {
 	var errBuf [256]C.char
-	if C.clear_pac_url((**C.char)(names), C.int(len(services)), cURL, &errBuf[0], C.size_t(len(errBuf))) != 0 {
-		return errors.New(C.GoString(&errBuf[0]))
+	n := C.clear_zen_pac_urls(&errBuf[0], C.size_t(len(errBuf)))
+	if n < 0 {
+		return 0, errors.New(C.GoString(&errBuf[0]))
 	}
-	return nil
+	return int(n), nil
 }

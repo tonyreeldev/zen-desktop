@@ -3,6 +3,6 @@
 
 #include <stddef.h>
 
-int clear_pac_url(const char **names, int n, const char *pac_url, char *err, size_t err_len);
+int clear_zen_pac_urls(char *err, size_t err_len);
 
 #endif
