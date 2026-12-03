@@ -37,6 +37,15 @@ const (
 	certCommonName = "Zen Personal CA"
 )
 
+const (
+	// caLifetime is how long a root CA is valid. A stolen key can sign certificates that the
+	// system trusts until the CA expires or is removed, so the CA is kept short-lived and renewed
+	// rather than valid for decades.
+	caLifetime = 365 * 24 * time.Hour
+	// caRenewMargin is how close to expiry a root CA gets replaced when the proxy starts.
+	caRenewMargin = 30 * 24 * time.Hour
+)
+
 type CAStatusManager interface {
 	GetCAInstalled() bool
 	SetCAInstalled(value bool)
@@ -139,6 +148,19 @@ func (cs *DiskCertStore) Init() error {
 		if err := cs.loadCA(backend); err != nil {
 			return fmt.Errorf("CA load: %w", err)
 		}
+		if needsRenewal(cs.cert, time.Now()) {
+			// Remove the old CA first, so that a renewal the user declines leaves the old CA in
+			// use rather than two trusted CAs. The new CA is created below, as on a first install.
+			log.Printf("renewing root CA expiring on %s", cs.cert.NotAfter.Format(time.DateOnly))
+			if err := cs.uninstallLocked(); err != nil {
+				log.Printf("uninstall CA for renewal, keeping the current one: %v", err)
+			} else {
+				backend = cs.keyBackend()
+			}
+		}
+	}
+
+	if cs.caStatusManager.GetCAInstalled() {
 		if systemTrustMissing {
 			// NSS databases are the CA's only trust path here, and they come and go:
 			// Firefox creates one per profile on first launch. Without this, a browser
@@ -214,10 +236,27 @@ func (cs *DiskCertStore) caTrustedBySystem() bool {
 	return err == nil
 }
 
+// needsRenewal reports whether cert expires within caRenewMargin, or was made to last longer than
+// caLifetime by an earlier version and should be replaced by a short-lived one.
+func needsRenewal(cert *x509.Certificate, now time.Time) bool {
+	if cert == nil {
+		return false
+	}
+	if now.Add(caRenewMargin).After(cert.NotAfter) {
+		return true
+	}
+	// Allow some slack for clock adjustments between NotBefore and NotAfter.
+	return cert.NotAfter.Sub(cert.NotBefore) > caLifetime+7*24*time.Hour
+}
+
 func (cs *DiskCertStore) UninstallCA() error {
 	cs.mu.Lock()
 	defer cs.mu.Unlock()
+	return cs.uninstallLocked()
+}
 
+// uninstallLocked removes the CA from the trust stores and deletes it. cs.mu must be held.
+func (cs *DiskCertStore) uninstallLocked() error {
 	if !cs.caStatusManager.GetCAInstalled() {
 		return errors.New("CA not installed")
 	}
@@ -313,6 +352,7 @@ func (cs *DiskCertStore) newCA(backend keyBackend) error {
 		return fmt.Errorf("generate serial number: %v", err)
 	}
 
+	now := time.Now()
 	tpl := &x509.Certificate{
 		SerialNumber: serialNumber,
 		Subject: pkix.Name{
@@ -321,8 +361,8 @@ func (cs *DiskCertStore) newCA(backend keyBackend) error {
 		},
 		SubjectKeyId: skid[:],
 
-		NotAfter:  time.Now().AddDate(32, 0, 0),
-		NotBefore: time.Now(),
+		NotAfter:  now.Add(caLifetime),
+		NotBefore: now,
 
 		KeyUsage: x509.KeyUsageCertSign,
 
