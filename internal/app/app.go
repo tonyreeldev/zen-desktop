@@ -157,7 +157,9 @@ func (a *App) commonStartup(ctx context.Context) {
 		// This is a workaround for the issue where not all React components are mounted in time.
 		// StartProxy requires an active event listener on the frontend to show the user the correct proxy state.
 		// TODO: implement a more reliable solution.
-		if a.startOnDomReady {
+		// Restoring the last state makes reopening the app behave like it never quit: a proxy
+		// that was running starts again, and one the user stopped stays stopped.
+		if a.startOnDomReady || a.config.GetProxyWasRunning() {
 			a.StartProxy()
 		}
 	})
@@ -169,7 +171,8 @@ func (a *App) commonStartup(ctx context.Context) {
 // window from closing.
 func (a *App) BeforeClose(ctx context.Context) bool {
 	log.Println("shutting down")
-	if err := a.StopProxy(); err != nil {
+	// Quitting stops the proxy without clearing WasRunning, so that the next launch restores it.
+	if err := a.stopProxy(false); err != nil {
 		dialog, err := runtime.MessageDialog(ctx, runtime.MessageDialogOptions{
 			Type:          runtime.QuestionDialog,
 			Title:         "Quit error",
@@ -316,6 +319,7 @@ func (a *App) StartProxy() (err error) {
 	}
 
 	a.proxyOn = true
+	a.config.SetProxyWasRunning(true)
 
 	a.systrayMgr.OnProxyStarted()
 
@@ -406,6 +410,12 @@ func (a *App) GetDNSStatus() resolver.Status {
 // StopProxy stops the proxy. When a start is in flight, it aborts the filter
 // build rather than waiting out filterBuildTimeout behind proxyMu.
 func (a *App) StopProxy() (err error) {
+	return a.stopProxy(true)
+}
+
+// stopProxy stops the proxy. userStop records that the user stopped it, so that the next launch
+// leaves it stopped; quitting the app passes false.
+func (a *App) stopProxy(userStop bool) (err error) {
 	<-a.startupDone
 	defer func() {
 		if err != nil {
@@ -432,6 +442,10 @@ func (a *App) StopProxy() (err error) {
 			a.frontendEvents.OnProxyStopped()
 		}
 	}()
+
+	if userStop {
+		a.config.SetProxyWasRunning(false)
+	}
 
 	if !a.proxyOn {
 		return nil
