@@ -64,3 +64,40 @@ func TestAddFilterListsSkipsExistingURLs(t *testing.T) {
 		t.Errorf("got lists %+v, want %+v", c.Filter.FilterLists, want)
 	}
 }
+
+// TestProxyWasRunningSurvivesRestart checks that the proxy state recorded on quit is read back
+// on the next launch.
+func TestProxyWasRunningSurvivesRestart(t *testing.T) {
+	prevConfigDir := ConfigDir
+	ConfigDir = t.TempDir()
+	t.Cleanup(func() {
+		ConfigDir = prevConfigDir
+		i18n.SetLocale("")
+	})
+
+	c, err := New()
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	if c.GetProxyWasRunning() {
+		t.Fatal("a new config should not start the proxy")
+	}
+
+	c.SetProxyWasRunning(true)
+	c, err = New()
+	if err != nil {
+		t.Fatalf("New after restart: %v", err)
+	}
+	if !c.GetProxyWasRunning() {
+		t.Fatal("WasRunning=true was not persisted")
+	}
+
+	c.SetProxyWasRunning(false)
+	c, err = New()
+	if err != nil {
+		t.Fatalf("New after second restart: %v", err)
+	}
+	if c.GetProxyWasRunning() {
+		t.Fatal("WasRunning=false was not persisted")
+	}
+}

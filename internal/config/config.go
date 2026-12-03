@@ -130,6 +130,9 @@ type Config struct {
 		IgnoredHosts []string      `json:"ignoredHosts"`
 		PACPort      int           `json:"pacPort"`
 		Routing      RoutingConfig `json:"routing"`
+		// WasRunning records whether the proxy was running when the app last quit, so that
+		// reopening the app restores it. Stopping the proxy by hand clears it; quitting does not.
+		WasRunning bool `json:"wasRunning"`
 	} `json:"proxy"`
 	UpdatePolicy UpdatePolicyType `json:"updatePolicy"`
 	// DNS is at the top level, rather than under Proxy, so that system-wide DNS can use it
@@ -489,6 +492,28 @@ func (c *Config) GetCAInstalled() bool {
 func (c *Config) SetCAInstalled(caInstalled bool) {
 	_ = c.update(func() error {
 		c.Certmanager.CAInstalled = caInstalled
+		return nil
+	})
+}
+
+// GetProxyWasRunning reports whether the proxy was running when the app last quit.
+func (c *Config) GetProxyWasRunning() bool {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	return c.Proxy.WasRunning
+}
+
+// SetProxyWasRunning records whether the proxy should start when the app next opens.
+func (c *Config) SetProxyWasRunning(running bool) {
+	c.mu.RLock()
+	unchanged := c.Proxy.WasRunning == running
+	c.mu.RUnlock()
+	if unchanged {
+		return
+	}
+	_ = c.update(func() error {
+		c.Proxy.WasRunning = running
 		return nil
 	})
 }
