@@ -489,6 +489,19 @@ func (a *App) UninstallCA() error {
 		return err
 	}
 
+	// Uninstalling the CA is how users remove Zen, so also remove the PAC URLs that stopping the
+	// proxy leaves in the network settings. While the proxy runs, the URL is still in use.
+	a.proxyMu.Lock()
+	proxyOn := a.proxyOn
+	a.proxyMu.Unlock()
+	if !proxyOn {
+		if n, err := sysproxy.ClearLeftoverPACURLs(); err != nil {
+			log.Printf("failed to clear leftover PAC URLs: %v", err)
+		} else if n > 0 {
+			log.Printf("cleared leftover PAC URLs from %d network services", n)
+		}
+	}
+
 	return nil
 }
 

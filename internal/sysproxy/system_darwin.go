@@ -5,7 +5,6 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
-	"log"
 	"os/exec"
 	"strings"
 
@@ -19,8 +18,6 @@ var (
 
 	// networkServices remembers the services we modified, for unsetSystemProxy.
 	networkServices []string
-	// pacURLSet remembers the URL we set, so that unsetSystemProxy removes only our own.
-	pacURLSet string
 )
 
 // setSystemProxy sets the system proxy PAC URL.
@@ -30,7 +27,6 @@ func setSystemProxy(pacURL string) error {
 		return fmt.Errorf("discover network services: %v", err)
 	}
 	networkServices = svcs
-	pacURLSet = pacURL
 
 	cmds := make([][]string, 0, len(networkServices)*3)
 	for _, svc := range networkServices {
@@ -107,14 +103,7 @@ func unsetSystemProxy() error {
 
 	// Keep the services after a failure so that a retry unsets them again.
 	if finalErr == nil {
-		// Turning the setting off leaves the URL in the network settings, where it lingers after
-		// Zen is gone and breaks browsing if anyone turns the setting back on. Removing it is
-		// best effort: it may need authorization we don't have, and the proxy is already off.
-		if err := clearPACURL(networkServices, pacURLSet); err != nil {
-			log.Printf("clear PAC URL: %v", err)
-		}
 		networkServices = nil
-		pacURLSet = ""
 	}
 	return finalErr
 }
