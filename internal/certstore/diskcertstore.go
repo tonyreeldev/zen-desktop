@@ -90,6 +90,14 @@ type DiskCertStore struct {
 	caTrustedBySystemFn    func() bool
 	listTrustedCAsFn       func() ([]*x509.Certificate, error)
 	removeTrustedCAsFn     func(sha1Hashes []string) error
+	// replaceTrustFn swaps the trusted CA for the certificate at newCertPath behind a single
+	// authorization prompt. It is nil where the platform cannot, and renewal then uninstalls the
+	// old CA and installs the new one separately.
+	replaceTrustFn func(oldCert *x509.Certificate, newCertPath string) error
+
+	// uninstallPrefsCommands are scutil --prefs commands that uninstallCATrust runs with the same
+	// authorization as the certificate removal, so that uninstalling asks for a password once.
+	uninstallPrefsCommands []string
 }
 
 func NewDiskCertStore(caStatusManager CAStatusManager, dataDir string, orgName string) (*DiskCertStore, error) {
@@ -120,6 +128,9 @@ func NewDiskCertStore(caStatusManager CAStatusManager, dataDir string, orgName s
 	cs.caTrustedBySystemFn = cs.caTrustedBySystem
 	cs.listTrustedCAsFn = listTrustedCAs
 	cs.removeTrustedCAsFn = removeTrustedCAs
+	if canReplaceTrust {
+		cs.replaceTrustFn = cs.replaceCATrust
+	}
 
 	return cs, nil
 }
@@ -154,13 +165,19 @@ func (cs *DiskCertStore) Init() error {
 			return fmt.Errorf("CA load: %w", err)
 		}
 		if needsRenewal(cs.cert, time.Now()) {
-			// Remove the old CA first, so that a renewal the user declines leaves the old CA in
-			// use rather than two trusted CAs. The new CA is created below, as on a first install.
 			log.Printf("renewing root CA expiring on %s", cs.cert.NotAfter.Format(time.DateOnly))
-			if err := cs.uninstallLocked(); err != nil {
-				log.Printf("uninstall CA for renewal, keeping the current one: %v", err)
+			if _, onDisk := backend.(diskKey); onDisk && cs.replaceTrustFn != nil && !systemTrustMissing {
+				if err := cs.renewLocked(); err != nil {
+					log.Printf("renew CA, keeping the current one: %v", err)
+				}
 			} else {
-				backend = cs.keyBackend()
+				// Remove the old CA first, so that a renewal the user declines leaves the old CA in
+				// use rather than two trusted CAs. The new CA is created below, as on a first install.
+				if err := cs.uninstallLocked(nil); err != nil {
+					log.Printf("uninstall CA for renewal, keeping the current one: %v", err)
+				} else {
+					backend = cs.keyBackend()
+				}
 			}
 		}
 	}
@@ -254,14 +271,70 @@ func needsRenewal(cert *x509.Certificate, now time.Time) bool {
 	return cert.NotAfter.Sub(cert.NotBefore) > caLifetime+7*24*time.Hour
 }
 
-func (cs *DiskCertStore) UninstallCA() error {
+// UninstallCA removes the CA from the trust stores and deletes it. On macOS, prefsCommands are
+// scutil --prefs commands run as root together with the certificate removal, so that one
+// authorization prompt covers both; they are ignored elsewhere.
+func (cs *DiskCertStore) UninstallCA(prefsCommands ...string) error {
 	cs.mu.Lock()
 	defer cs.mu.Unlock()
-	return cs.uninstallLocked()
+	return cs.uninstallLocked(prefsCommands)
+}
+
+// renewLocked replaces the installed CA with a new one. The new CA is made in a staging folder
+// and only takes the place of the old one once the system trusts it, so a renewal the user
+// declines leaves the current CA in use. It is only used with a key on disk: a hardware key has
+// a fixed name, so the old and the new key cannot both exist. cs.mu must be held.
+func (cs *DiskCertStore) renewLocked() error {
+	staging := cs.folderPath + ".new"
+	if err := os.RemoveAll(staging); err != nil {
+		return fmt.Errorf("clear staging folder: %w", err)
+	}
+	if err := os.MkdirAll(staging, 0755); err != nil {
+		return fmt.Errorf("create staging folder: %w", err)
+	}
+	defer os.RemoveAll(staging)
+
+	staged := &DiskCertStore{
+		caStatusManager: cs.caStatusManager,
+		folderPath:      staging,
+		certPath:        filepath.Join(staging, certFilename),
+		keyPath:         filepath.Join(staging, keyFilename),
+		orgName:         cs.orgName,
+	}
+	if err := staged.newCA(diskKey{path: staged.keyPath}); err != nil {
+		return fmt.Errorf("create new CA: %w", err)
+	}
+	if err := staged.loadCert(); err != nil {
+		return fmt.Errorf("load new CA: %w", err)
+	}
+
+	if err := cs.replaceTrustFn(cs.cert, staged.certPath); err != nil {
+		return fmt.Errorf("replace CA in system trust store: %w", err)
+	}
+
+	// The system now trusts the new CA only, so from here on the new CA must end up in place.
+	if err := cs.uninstallNSSFn(); err != nil {
+		log.Printf("uninstall old CA from NSS database: %v", err)
+	}
+	closeKey(cs.key)
+	cs.key = nil
+	if err := os.RemoveAll(cs.folderPath); err != nil {
+		return fmt.Errorf("remove old CA folder: %w", err)
+	}
+	if err := os.Rename(staging, cs.folderPath); err != nil {
+		return fmt.Errorf("move new CA into place: %w", err)
+	}
+	if err := cs.loadCA(diskKey{path: cs.keyPath}); err != nil {
+		return fmt.Errorf("load new CA: %w", err)
+	}
+	if err := cs.installNSSFn(false); err != nil {
+		log.Printf("install CA to NSS database: %v", err)
+	}
+	return nil
 }
 
 // uninstallLocked removes the CA from the trust stores and deletes it. cs.mu must be held.
-func (cs *DiskCertStore) uninstallLocked() error {
+func (cs *DiskCertStore) uninstallLocked(prefsCommands []string) error {
 	if !cs.caStatusManager.GetCAInstalled() {
 		return errors.New("CA not installed")
 	}
@@ -275,7 +348,10 @@ func (cs *DiskCertStore) uninstallLocked() error {
 	}
 
 	if cs.systemTrustAvailableFn() {
-		if err := cs.uninstallTrustFn(); err != nil {
+		cs.uninstallPrefsCommands = prefsCommands
+		err := cs.uninstallTrustFn()
+		cs.uninstallPrefsCommands = nil
+		if err != nil {
 			return fmt.Errorf("uninstall CA from system trust store: %w", err)
 		}
 	}

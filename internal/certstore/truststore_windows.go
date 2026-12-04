@@ -184,3 +184,11 @@ func listTrustedCAs() ([]*x509.Certificate, error) {
 func removeTrustedCAs([]string) error {
 	return errors.ErrUnsupported
 }
+
+// canReplaceTrust reports that the CA cannot be swapped in one step here, so renewal uninstalls
+// the old CA and installs the new one.
+const canReplaceTrust = false
+
+func (cs *DiskCertStore) replaceCATrust(*x509.Certificate, string) error {
+	return errors.ErrUnsupported
+}

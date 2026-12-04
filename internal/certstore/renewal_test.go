@@ -62,15 +62,27 @@ func TestInitRenewsLegacyCA(t *testing.T) {
 	}
 	old := writeLegacyCert(t, cs)
 
-	uninstalled, installed := 0, 0
-	cs.uninstallTrustFn = func() error { uninstalled++; return nil }
-	cs.installTrustFn = func() error { installed++; return nil }
+	replaced, separate := 0, 0
+	var replacedOld *x509.Certificate
+	cs.replaceTrustFn = func(oldCert *x509.Certificate, _ string) error {
+		replaced++
+		replacedOld = oldCert
+		return nil
+	}
+	cs.uninstallTrustFn = func() error { separate++; return nil }
+	cs.installTrustFn = func() error { separate++; return nil }
 	if err := cs.Init(); err != nil {
 		t.Fatalf("Init: %v", err)
 	}
 
-	if uninstalled != 1 || installed != 1 {
-		t.Errorf("trust uninstalled %d and installed %d times, want 1 each", uninstalled, installed)
+	if replaced != 1 || separate != 0 {
+		t.Errorf("trust replaced %d times and changed separately %d times, want one replacement", replaced, separate)
+	}
+	if replacedOld == nil || replacedOld.SerialNumber.Cmp(old.SerialNumber) != 0 {
+		t.Error("the replacement did not remove the old CA")
+	}
+	if _, err := os.Stat(cs.folderPath + ".new"); !os.IsNotExist(err) {
+		t.Errorf("staging folder left behind, stat err: %v", err)
 	}
 	if !mgr.installed {
 		t.Error("CA should be marked installed")
@@ -93,15 +105,12 @@ func TestInitKeepsCAWhenRenewalDeclined(t *testing.T) {
 	}
 	old := writeLegacyCert(t, cs)
 
-	cs.uninstallTrustFn = func() error { return errors.New("user canceled") }
-	installed := false
-	cs.installTrustFn = func() error { installed = true; return nil }
+	cs.replaceTrustFn = func(*x509.Certificate, string) error { return errors.New("user canceled") }
 	if err := cs.Init(); err != nil {
 		t.Fatalf("Init: %v", err)
 	}
-
-	if installed {
-		t.Error("a new CA was installed although the old one could not be removed")
+	if err := cs.loadCA(cs.keyBackend()); err != nil {
+		t.Fatalf("the current CA no longer loads: %v", err)
 	}
 	if !mgr.installed || cs.cert.SerialNumber.Cmp(old.SerialNumber) != 0 {
 		t.Error("the current CA should stay in use")
@@ -146,4 +155,53 @@ func writeLegacyCert(t *testing.T, cs *DiskCertStore) *x509.Certificate {
 		t.Fatalf("parse certificate: %v", err)
 	}
 	return cert
+}
+
+func TestInitRenewsSeparatelyWithoutReplace(t *testing.T) {
+	t.Parallel()
+
+	mgr := &fakeCAStatusManager{}
+	cs := newTestStore(t, mgr)
+	cs.replaceTrustFn = nil
+	if err := cs.Init(); err != nil {
+		t.Fatalf("Init: %v", err)
+	}
+	old := writeLegacyCert(t, cs)
+
+	uninstalled, installed := 0, 0
+	cs.uninstallTrustFn = func() error { uninstalled++; return nil }
+	cs.installTrustFn = func() error { installed++; return nil }
+	if err := cs.Init(); err != nil {
+		t.Fatalf("Init: %v", err)
+	}
+
+	if uninstalled != 1 || installed != 1 {
+		t.Errorf("trust uninstalled %d and installed %d times, want 1 each", uninstalled, installed)
+	}
+	if cs.cert.SerialNumber.Cmp(old.SerialNumber) == 0 {
+		t.Error("CA was not replaced")
+	}
+}
+
+func TestUninstallCAPassesPrefsCommands(t *testing.T) {
+	t.Parallel()
+
+	cs := newTestStore(t, &fakeCAStatusManager{})
+	if err := cs.Init(); err != nil {
+		t.Fatalf("Init: %v", err)
+	}
+	var got []string
+	cs.uninstallTrustFn = func() error {
+		got = cs.uninstallPrefsCommands
+		return nil
+	}
+	if err := cs.UninstallCA("get /x", "commit"); err != nil {
+		t.Fatalf("UninstallCA: %v", err)
+	}
+	if len(got) != 2 || got[0] != "get /x" || got[1] != "commit" {
+		t.Errorf("uninstallCATrust saw commands %q", got)
+	}
+	if cs.uninstallPrefsCommands != nil {
+		t.Error("commands were kept after the uninstall")
+	}
 }

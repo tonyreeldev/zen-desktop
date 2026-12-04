@@ -2,7 +2,13 @@
 
 package sysproxy
 
-// ClearLeftoverPACURLs is a no-op outside macOS: the leftover PAC URL is a macOS networksetup limitation.
-func ClearLeftoverPACURLs() (int, error) {
-	return 0, nil
+// LeftoverPACServices returns nothing outside macOS: the leftover PAC URL is a limitation of
+// macOS networksetup.
+func LeftoverPACServices() ([]string, error) {
+	return nil, nil
+}
+
+// PACCleanupPrefsCommands returns nothing outside macOS.
+func PACCleanupPrefsCommands([]string) ([]string, error) {
+	return nil, nil
 }

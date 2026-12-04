@@ -3,6 +3,6 @@
 
 #include <stddef.h>
 
-int clear_zen_pac_urls(char *err, size_t err_len);
+int list_zen_pac_services(char *out, size_t out_len);
 
 #endif

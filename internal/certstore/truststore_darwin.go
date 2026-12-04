@@ -36,6 +36,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"os/exec"
 	"slices"
@@ -82,13 +83,84 @@ func (cs *DiskCertStore) installCATrust() error {
 	return nil
 }
 
-// uninstallCATrust removes the root CA certificate from the system trust store.
+// canReplaceTrust reports that replaceCATrust is available.
+const canReplaceTrust = true
+
+// replaceCATrust trusts the certificate at newCertPath and removes oldCert, as root behind a single
+// authorization prompt. The old certificate is only removed once the new one is added, so a failed
+// or declined replacement leaves the old CA trusted.
+func (cs *DiskCertStore) replaceCATrust(oldCert *x509.Certificate, newCertPath string) error {
+	newCert, err := readPEMCertificate(newCertPath)
+	if err != nil {
+		return fmt.Errorf("read new CA certificate: %w", err)
+	}
+	oldHash, newHash := sha1Hash(oldCert), sha1Hash(newCert)
+
+	// The paths and hashes are passed as arguments, never spliced into the script.
+	cmd := elevate.WithPrompt("Authorize Zen to renew the root CA certificate").Command("/bin/sh",
+		"-c", `k=$1; old=$2; new=$3; /usr/bin/security add-trusted-cert -d -r trustRoot -p ssl -p basic -k "$k" "$new" && /usr/bin/security delete-certificate -Z "$old" -t "$k"`,
+		"sh", systemKeychain, oldHash, newCertPath)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("renew root CA certificate: %w\n%s", err, out)
+	}
+
+	// As in uninstallCATrust, the exit status of the elevation helper says nothing, so check
+	// what the keychain holds.
+	certs, err := listTrustedCAs()
+	if err != nil {
+		return fmt.Errorf("check renewal: %w", err)
+	}
+	var hasNew, hasOld bool
+	for _, cert := range certs {
+		switch sha1Hash(cert) {
+		case newHash:
+			hasNew = true
+		case oldHash:
+			hasOld = true
+		}
+	}
+	if !hasNew {
+		return fmt.Errorf("new certificate not in %s, the authorization may have been canceled\n%s", systemKeychain, out)
+	}
+	if hasOld {
+		// The new CA is trusted, so go on with it. The old one shows up as a stale CA that the
+		// user can remove from the settings.
+		log.Printf("old root CA is still in %s after renewal\n%s", systemKeychain, out)
+	}
+	return nil
+}
+
+// readPEMCertificate reads the first certificate from the PEM file at path.
+func readPEMCertificate(path string) (*x509.Certificate, error) {
+	data, err := os.ReadFile(path) // #nosec G304 -- path is the CA certificate path chosen by the store
+	if err != nil {
+		return nil, err
+	}
+	certs, err := parsePEMCertificates(data)
+	if err != nil {
+		return nil, err
+	}
+	if len(certs) == 0 {
+		return nil, errors.New("no certificate found")
+	}
+	return certs[0], nil
+}
+
+// uninstallCATrust removes the root CA certificate from the system trust store. When
+// cs.uninstallPrefsCommands is set, it also runs them through scutil --prefs as root, so that
+// cleaning up the network settings needs no second authorization prompt.
 func (cs *DiskCertStore) uninstallCATrust() error {
 	// Select the certificate by hash, not by name: every Zen CA has the same common name, and
 	// delete-certificate -c refuses to delete anything once two of them are installed.
 	hash := sha1Hash(cs.cert)
-	cmd := elevate.WithPrompt("Authorize Zen to remove the root CA certificate").Command(
-		"security", "delete-certificate", "-Z", hash, "-t", systemKeychain)
+	// The hash and the commands are passed as arguments, never spliced into the script. The
+	// network settings are only edited once the certificate is gone.
+	args := append([]string{
+		"-c", `k=$1; h=$2; shift 2; /usr/bin/security delete-certificate -Z "$h" -t "$k" || exit; [ $# -eq 0 ] || printf '%s\n' "$@" | /usr/sbin/scutil --prefs`,
+		"sh", systemKeychain, hash,
+	}, cs.uninstallPrefsCommands...)
+	cmd := elevate.WithPrompt("Authorize Zen to remove the root CA certificate").Command("/bin/sh", args...)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("delete root CA certificate: %w\n%s", err, out)

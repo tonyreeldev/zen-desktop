@@ -498,21 +498,33 @@ func (a *App) abortBuild() {
 
 // UninstallCA uninstalls the CA.
 func (a *App) UninstallCA() error {
-	if err := a.certStore.UninstallCA(); err != nil {
+	// Uninstalling the CA is how users remove Zen, so also remove the PAC URLs that stopping the
+	// proxy leaves in the network settings. While the proxy runs, the URL is still in use. The
+	// cleanup runs as root with the certificate removal, behind the same authorization prompt.
+	a.proxyMu.Lock()
+	proxyOn := a.proxyOn
+	a.proxyMu.Unlock()
+	var services, prefsCommands []string
+	if !proxyOn {
+		var err error
+		if services, err = sysproxy.LeftoverPACServices(); err != nil {
+			log.Printf("failed to list leftover PAC URLs: %v", err)
+		} else if prefsCommands, err = sysproxy.PACCleanupPrefsCommands(services); err != nil {
+			log.Printf("failed to prepare PAC URL cleanup: %v", err)
+			prefsCommands = nil
+		}
+	}
+
+	if err := a.certStore.UninstallCA(prefsCommands...); err != nil {
 		log.Printf("failed to uninstall CA: %v", err)
 		return err
 	}
 
-	// Uninstalling the CA is how users remove Zen, so also remove the PAC URLs that stopping the
-	// proxy leaves in the network settings. While the proxy runs, the URL is still in use.
-	a.proxyMu.Lock()
-	proxyOn := a.proxyOn
-	a.proxyMu.Unlock()
-	if !proxyOn {
-		if n, err := sysproxy.ClearLeftoverPACURLs(); err != nil {
-			log.Printf("failed to clear leftover PAC URLs: %v", err)
-		} else if n > 0 {
-			log.Printf("cleared leftover PAC URLs from %d network services", n)
+	if len(prefsCommands) > 0 {
+		if left, err := sysproxy.LeftoverPACServices(); err != nil {
+			log.Printf("failed to check leftover PAC URLs: %v", err)
+		} else {
+			log.Printf("cleared leftover PAC URLs from %d of %d network services", len(services)-len(left), len(services))
 		}
 	}
 

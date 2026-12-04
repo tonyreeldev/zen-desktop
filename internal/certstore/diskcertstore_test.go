@@ -418,6 +418,8 @@ func newTestStore(t *testing.T, mgr *fakeCAStatusManager) *DiskCertStore {
 	cs.caTrustedBySystemFn = func() bool { return false }
 	cs.listTrustedCAsFn = func() ([]*x509.Certificate, error) { return nil, nil }
 	cs.removeTrustedCAsFn = func([]string) error { return nil }
+	// Never reach the real trust store from a test: it runs as root after a password prompt.
+	cs.replaceTrustFn = func(*x509.Certificate, string) error { return nil }
 	return cs
 }
 
