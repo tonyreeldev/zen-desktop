@@ -104,6 +104,9 @@ func zenSystrayOpen() {
 		go func() {
 			runtime.WindowUnminimise(m.ctx)
 			runtime.Show(m.ctx)
+			// Show only brings back a window that was closed. After a launch with the
+			// window hidden, it has never been open.
+			runtime.WindowShow(m.ctx)
 		}()
 	}
 }

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/irbis-sh/zen-desktop/internal/asset"
+	"github.com/irbis-sh/zen-desktop/internal/autostart"
 	"github.com/irbis-sh/zen-desktop/internal/certgen"
 	"github.com/irbis-sh/zen-desktop/internal/certstore"
 	"github.com/irbis-sh/zen-desktop/internal/config"
@@ -144,6 +145,13 @@ func (a *App) commonStartup(ctx context.Context) {
 	a.systrayMgr = systrayMgr
 	a.frontendEvents = newFrontendEvents(ctx)
 	a.config.RunMigrations()
+	// Not a migration: those are identified by position, so one added in this
+	// fork would clash with the next one added upstream.
+	if config.Version != "development" {
+		if err := autostart.StartEntryHidden(); err != nil {
+			log.Printf("error updating autostart entry: %v", err)
+		}
+	}
 	a.systrayMgr.Init(ctx)
 
 	su, err := selfupdate.NewSelfUpdater(a.config, a.frontendEvents)
@@ -743,6 +751,8 @@ func (a *App) OnSecondInstanceLaunch(secondInstanceData options.SecondInstanceDa
 	if !hidden {
 		runtime.WindowUnmaximise(a.ctx)
 		runtime.Show(a.ctx)
+		// On macOS, Show doesn't open a window that has been hidden since launch.
+		runtime.WindowShow(a.ctx)
 	}
 	if start {
 		a.StartProxy()
