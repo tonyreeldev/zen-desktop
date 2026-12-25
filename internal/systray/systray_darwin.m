@@ -17,6 +17,10 @@
   [NSApp activateIgnoringOtherApps:YES];
   zenSystrayOpen();
 }
+// Runs when the user opens Zen from Finder, Launchpad or Spotlight while it is already running.
+- (void)reopen:(NSAppleEventDescriptor *)event withReplyEvent:(NSAppleEventDescriptor *)reply {
+  [self open:nil];
+}
 - (void)toggleProxy:(id)sender {
   zenSystrayToggleProxy();
 }
@@ -89,6 +93,12 @@ void zen_systray_init(const char *tooltip) {
     item.button.toolTip = tip;
     item.menu = menu;
     controller.statusItem = item;
+
+    // By default, reopening the app doesn't show a window that has been hidden since launch.
+    [[NSAppleEventManager sharedAppleEventManager] setEventHandler:controller
+                                                       andSelector:@selector(reopen:withReplyEvent:)
+                                                     forEventClass:kCoreEventClass
+                                                        andEventID:kAEReopenApplication];
   });
 }
 
@@ -103,6 +113,8 @@ void zen_systray_remove(void) {
     if (controller == nil) {
       return;
     }
+    [[NSAppleEventManager sharedAppleEventManager] removeEventHandlerForEventClass:kCoreEventClass
+                                                                        andEventID:kAEReopenApplication];
     [[NSStatusBar systemStatusBar] removeStatusItem:controller.statusItem];
     controller = nil;
   });

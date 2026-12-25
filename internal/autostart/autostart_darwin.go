@@ -12,6 +12,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 	"text/template"
 )
 
@@ -34,6 +35,7 @@ const (
 		<array>
 			<string>{{.Program}}</string>
 			<string>--start</string>
+			<string>--hidden</string>
 		</array>
 		<key>RunAtLoad</key>
 		<true/>
@@ -135,6 +137,34 @@ func (m Manager) Disable() (err error) {
 		return fmt.Errorf("remove plist: %w", err)
 	}
 
+	return nil
+}
+
+// StartEntryHidden makes an existing autostart entry open Zen with its window
+// hidden. Entries created by earlier builds lack the flag, and Enable leaves an
+// existing entry alone. The new entry takes effect on the next login.
+func StartEntryHidden() error {
+	plistPath, err := getPath()
+	if err != nil {
+		return fmt.Errorf("get launch plist path: %w", err)
+	}
+	data, err := os.ReadFile(plistPath)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("read plist: %w", err)
+	}
+
+	const startArg, hiddenArg = "<string>--start</string>", "<string>--hidden</string>"
+	plist := string(data)
+	if strings.Contains(plist, hiddenArg) || !strings.Contains(plist, startArg) {
+		return nil
+	}
+	plist = strings.Replace(plist, startArg, startArg+"\n\t\t\t"+hiddenArg, 1)
+	if err := os.WriteFile(plistPath, []byte(plist), 0644); err != nil { // #nosec G306 -- launch agents are world-readable
+		return fmt.Errorf("write plist: %w", err)
+	}
 	return nil
 }
 
